@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elvira: en Español</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1e293b; margin:0; padding:0;}
+header { background: #7c3aed; color: white; padding: 1rem; text-align:center;}
+main { padding:1rem; max-width:900px; margin:auto;}
+button { padding:0.5rem 1rem; margin:0.5rem; border:none; border-radius:8px; cursor:pointer;}
+.step { display:none; }
+.feedback { margin-top:1rem; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Elvira: en Español</h1>
+  <p>Lesson Flow Test</p>
+</header>
+
+<main>
+  <!-- Step 0: Video -->
+  <div class="step" id="step0">
+    <iframe id="lessonVideo" width="100%" height="400" src="" frameborder="0" allowfullscreen></iframe>
+    <div style="text-align:center; margin-top:10px;">
+      <button id="videoNextBtn">Next to Exercise 1</button>
+    </div>
+  </div>
+
+  <!-- Step 1: Exercise 1 (verbs) -->
+  <div class="step" id="step1">
+    <h2>Exercise 1: Verb Practice</h2>
+    <div class="columns">
+      <div id="pronounsColumn"><h3>Pronouns</h3></div>
+      <div id="verbColumn"><h3>Verb</h3></div>
+      <div id="endingsColumn"><h3>Endings</h3></div>
+    </div>
+    <button id="submitEx1">Submit</button>
+    <div id="feedbackEx1" class="feedback"></div>
+  </div>
+
+  <!-- Step 2: Exercise 2 (fill-in blanks) -->
+  <div class="step" id="step2">
+    <h2>Exercise 2: Fill in the Blanks</h2>
+    <div id="ex2Container"></div>
+    <button id="submitEx2">Submit</button>
+    <div id="feedbackEx2" class="feedback"></div>
+  </div>
+
+  <!-- Step 3: Exercise 3 (phrases/checklist) -->
+  <div class="step" id="step3">
+    <h2>Exercise 3: Memory & Checklist</h2>
+    <div id="ex3Container"></div>
+    <button id="nextEx3">Next</button>
+  </div>
+
+  <!-- Step 4: Exercise 4 (pronunciation) -->
+  <div class="step" id="step4">
+    <h2>Exercise 4: Pronunciation</h2>
+    <div id="ex4Container"></div>
+    <button id="finishLesson">Finish Lesson</button>
+  </div>
+</main>
+
+<script>
+// Current step
+let currentStep = 0;
+const totalSteps = 5;
+
+// Load JSON lesson
+let lessonData = null;
+fetch('lesson1.json')
+  .then(res => res.json())
+  .then(data => {
+    lessonData = data;
+    startLesson();
+  });
+
+// Show step
+function showStep(n){
+  document.querySelectorAll('.step').forEach(s => s.style.display='none');
+  document.getElementById('step'+n).style.display='block';
+  currentStep = n;
+}
+
+// Start lesson
+function startLesson(){
+  // Load video
+  document.getElementById('lessonVideo').src = lessonData.video;
+
+  // Exercise 1 setup
+  const pronounsColumn = document.getElementById('pronounsColumn');
+  const verbColumn = document.getElementById('verbColumn');
+  const endingsColumn = document.getElementById('endingsColumn');
+  let selectedEx1 = {pronoun:null,ending:null};
+  let currentVerbIndex=0;
+
+  function createOptions(container, options, key){
+    container.innerHTML='';
+    options.forEach(opt=>{
+      const btn=document.createElement('button');
+      btn.textContent=opt;
+      btn.onclick=()=>{ selectedEx1[key]=opt; Array.from(container.children).forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); };
+      container.appendChild(btn);
+    });
+  }
+
+  function loadVerb(){
+    if(currentVerbIndex>=lessonData.ex1.verbs.length){ document.getElementById('feedbackEx1').innerText='Exercise 1 completed'; return;}
+    const verb = lessonData.ex1.verbs[currentVerbIndex];
+    createOptions(pronounsColumn, lessonData.ex1.pronouns, 'pronoun');
+    verbColumn.innerHTML=`<button class="selected">${verb}</button>`;
+    createOptions(endingsColumn, lessonData.ex1.endings,'ending');
+  }
+
+  document.getElementById('submitEx1').onclick=()=>{
+    if(!selectedEx1.pronoun || !selectedEx1.ending){ alert('Select pronoun and ending'); return;}
+    currentVerbIndex++; selectedEx1={pronoun:null,ending:null};
+    loadVerb();
+  }
+
+  loadVerb();
+
+  // Exercise 2 setup
+  const ex2Container = document.getElementById('ex2Container');
+  lessonData.ex2.questions.forEach((q,i)=>{
+    const div = document.createElement('div');
+    div.innerHTML=`<p><strong>English:</strong> ${q.english}</p>`;
+    q.spanish.forEach((s,j)=>{
+      const input = document.createElement('input');
+      input.id=`ex2_${i}_${j}`;
+      input.placeholder='...';
+      div.appendChild(input);
+    });
+    ex2Container.appendChild(div);
+  });
+
+  document.getElementById('submitEx2').onclick=()=>{ alert('Exercise 2 submitted'); showStep(3); }
+
+  // Exercise 3 setup
+  const ex3Container = document.getElementById('ex3Container');
+  lessonData.ex3.phrases.forEach((p,i)=>{
+    const div = document.createElement('div');
+    div.innerHTML=`<p>${p.prompt} - ${p.audio}</p>`;
+    div.appendChild(document.createElement('hr'));
+    ex3Container.appendChild(div);
+  });
+  document.getElementById('nextEx3').onclick=()=>{ showStep(4); }
+
+  // Exercise 4 setup
+  const ex4Container = document.getElementById('ex4Container');
+  lessonData.ex4.phrases.forEach(p=>{
+    const div = document.createElement('div');
+    div.innerHTML=`<p>${p}</p><p><em>${lessonData.ex4.rules[p]||''}</em></p>`;
+    ex4Container.appendChild(div);
+  });
+  document.getElementById('finishLesson').onclick=()=>{ alert('Lesson complete!'); }
+
+  // Video next button
+  document.getElementById('videoNextBtn').onclick=()=>{ showStep(1); }
+
+  // Show first step
+  showStep(0);
+}
+</script>
+
+</body>
+</html>
